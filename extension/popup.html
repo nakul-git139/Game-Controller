@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --bg: #0f131c;
+      --card: #181f2c;
+      --border: rgba(255, 255, 255, 0.1);
+      --cyan: #00e5ff;
+      --green: #00e676;
+      --red: #ff1744;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 290px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 14px;
+      font-size: 13px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--cyan);
+      font-size: 14px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .status-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #757575;
+    }
+    .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.disconnected { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .status-val {
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .status-val.green { color: var(--green); }
+    .status-val.red { color: var(--red); }
+
+    .telemetry {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .telemetry-row span.val {
+      font-weight: 700;
+      color: #fff;
+      font-family: monospace;
+    }
+
+    .action-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #00b0ff 0%, #0091ea 100%);
+      color: #fff;
+      border: none;
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+      text-decoration: none;
+    }
+    .action-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <span>🏎️ LibreCorsa Gamepad</span>
+  </div>
+
+  <div class="status-group">
+    <!-- Server connection -->
+    <div class="status-row">
+      <div class="status-left">
+        <span class="dot" id="server-dot"></span>
+        <span>PC Server (WS)</span>
+      </div>
+      <span class="status-val" id="server-status">CHECKING</span>
+    </div>
+
+    <!-- Phone connection -->
+    <div class="status-row">
+      <div class="status-left">
+        <span class="dot" id="phone-dot"></span>
+        <span>Phone Controller</span>
+      </div>
+      <span class="status-val" id="phone-status">CHECKING</span>
+    </div>
+  </div>
+
+  <!-- Quick Telemetry -->
+  <div class="telemetry">
+    <div class="telemetry-row">
+      <span>Steering (s):</span>
+      <span class="val" id="steer-val">0.00</span>
+    </div>
+    <div class="telemetry-row">
+      <span>Throttle (t):</span>
+      <span class="val" id="throttle-val">0%</span>
+    </div>
+    <div class="telemetry-row">
+      <span>Brake (b):</span>
+      <span class="val" id="brake-val">0%</span>
+    </div>
+  </div>
+
+  <button class="action-btn" id="btn-open-test">Open Test Page</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>

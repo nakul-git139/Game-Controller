@@ -1,0 +1,24 @@
+# Certificates and generated keys
+certs/
+*.pem
+*.key
+*.crt
+*.p12
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+# Node and IDE
+node_modules/
+.vscode/
+.idea/
+*.log
+.env

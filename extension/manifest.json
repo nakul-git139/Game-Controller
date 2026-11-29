@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "LibreCorsa Virtual Gamepad",
+  "version": "1.0.0",
+  "description": "Feeds virtual Xbox 360 controller inputs from your phone into LibreCorsa via the browser Gamepad API",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LibreCorsa Controller Status",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://librecorsa.org/*",
+        "https://khazp.github.io/librecorsa/*",
+        "http://127.0.0.1:8765/*"
+      ],
+      "js": ["content_main.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://librecorsa.org/*",
+        "https://khazp.github.io/librecorsa/*",
+        "http://127.0.0.1:8765/*"
+      ],
+      "js": ["content_bridge.js"],
+      "world": "ISOLATED",
+      "run_at": "document_start"
+    }
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ]
+}

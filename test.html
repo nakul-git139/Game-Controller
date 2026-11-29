@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LibreCorsa Gamepad API Test Page</title>
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --card-bg: #141923;
+      --border: rgba(255, 255, 255, 0.1);
+      --cyan: #00e5ff;
+      --green: #00e676;
+      --red: #ff1744;
+      --yellow: #ffd600;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 20px;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-tags {
+      display: flex;
+      gap: 10px;
+    }
+
+    .tag {
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tag.connected { background: rgba(0, 230, 118, 0.2); color: var(--green); border: 1px solid var(--green); }
+    .tag.disconnected { background: rgba(255, 23, 68, 0.2); color: var(--red); border: 1px solid var(--red); }
+    .tag.active { background: rgba(0, 229, 255, 0.2); color: var(--cyan); border: 1px solid var(--cyan); }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .pad-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      font-size: 13px;
+    }
+    .info-label { color: var(--text-dim); }
+    .info-val { font-weight: 700; color: #fff; font-family: monospace; }
+
+    /* Axes Gauges */
+    .axes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .axis-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .axis-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .bar-bg {
+      height: 20px;
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .bar-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255,255,255,0.25);
+    }
+    .bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--cyan);
+      width: 0%;
+      left: 50%;
+      transition: width 0.04s linear, left 0.04s linear;
+    }
+
+    /* Steering Side-by-Side Comparison */
+    .steer-compare-container {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    @media (max-width: 700px) {
+      .steer-compare-container {
+        grid-template-columns: 1fr;
+      }
+    }
+    .steer-box {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .steer-box.phone-box {
+      border-left: 4px solid var(--yellow);
+    }
+    .steer-box.server-box {
+      border-left: 4px solid var(--cyan);
+    }
+    .steer-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .steer-box-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .steer-val-badge {
+      font-family: monospace;
+      font-size: 17px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .phone-box .steer-val-badge {
+      color: var(--yellow);
+      border: 1px solid rgba(255, 214, 0, 0.3);
+    }
+    .server-box .steer-val-badge {
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+    }
+    .steer-dir-desc {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+    .steer-transform-indicator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      text-align: center;
+    }
+    .sign-formula {
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: monospace;
+    }
+    .sign-arrow {
+      font-size: 24px;
+      color: var(--cyan);
+      line-height: 1.2;
+      margin-top: 4px;
+    }
+
+    /* Buttons Grid */
+    .buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .btn-cell {
+      background: #0a0d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.08s ease;
+    }
+    .btn-cell.pressed {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.15);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+    }
+    .btn-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .btn-cell.pressed .btn-name { color: var(--cyan); }
+    .btn-val {
+      font-size: 16px;
+      font-weight: 800;
+      font-family: monospace;
+    }
+    .btn-meter {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--cyan);
+      width: 0%;
+      transition: width 0.04s linear;
+    }
+    .btn-cell.trigger .btn-meter {
+      height: 100%;
+      opacity: 0.2;
+      z-index: 0;
+    }
+
+    /* Event Log */
+    #log-list {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      height: 110px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 4px;
+    }
+    .log-item {
+      color: var(--text-dim);
+    }
+    .log-item.event-conn { color: var(--green); }
+    .log-item.event-disconn { color: var(--red); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>🏎️ LibreCorsa Gamepad API Test Page</h1>
+    <div class="status-tags">
+      <span class="tag" id="tag-extension">CHECKING EXTENSION...</span>
+      <span class="tag" id="tag-pad">NO GAMEPAD DETECTED</span>
+    </div>
+  </header>
+
+  <!-- Gamepad Metadata -->
+  <div class="card">
+    <h2>Gamepad 0 Metadata (navigator.getGamepads()[0])</h2>
+    <div class="pad-info-grid">
+      <div><span class="info-label">ID:</span> <div class="info-val" id="info-id">-</div></div>
+      <div><span class="info-label">Slot Index:</span> <div class="info-val" id="info-index">-</div></div>
+      <div><span class="info-label">Mapping:</span> <div class="info-val" id="info-mapping">-</div></div>
+      <div><span class="info-label">Connected:</span> <div class="info-val" id="info-connected">-</div></div>
+      <div><span class="info-label">Timestamp:</span> <div class="info-val" id="info-timestamp">-</div></div>
+      <div><span class="info-label">Poll Rate:</span> <div class="info-val" id="info-fps">0 Hz</div></div>
+    </div>
+  </div>
+
+  <!-- Steering Inversion Verification Card (Side by Side) -->
+  <div class="card" id="card-steering-comparison">
+    <h2>Steering Inversion Verification (Phone Input vs. Server STEER_SIGN Output)</h2>
+    <p style="font-size: 13px; color: var(--text-dim); margin-bottom: 12px;">
+      Shows the raw steering value <code>s</code> sent by the phone compared side by side with the final Gamepad <code>axes[0]</code> after <code>STEER_SIGN</code> is applied on the server.
+    </p>
+    <div class="steer-compare-container">
+      <!-- Left: Phone raw input -->
+      <div class="steer-box phone-box">
+        <div class="steer-box-header">
+          <span class="steer-box-title">📱 Phone Raw Steering (s at /ws)</span>
+          <span class="steer-val-badge" id="raw-steer-val">+0.0000</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-center"></div>
+          <div class="bar-fill" id="raw-steer-fill" style="background: var(--yellow);"></div>
+        </div>
+        <div class="steer-dir-desc" id="raw-steer-dir" style="color: var(--text-dim);">CENTER (Neutral)</div>
+      </div>
+
+      <!-- Center: Multiplier indicator -->
+      <div class="steer-transform-indicator">
+        <div class="sign-formula">× STEER_SIGN (<span id="steer-sign-display">-1</span>)</div>
+        <div class="sign-arrow">➔</div>
+      </div>
+
+      <!-- Right: Applied Gamepad Axis 0 output -->
+      <div class="steer-box server-box">
+        <div class="steer-box-header">
+          <span class="steer-box-title">🎮 Final Gamepad Axis 0 (LibreCorsa)</span>
+          <span class="steer-val-badge" id="applied-steer-val">+0.0000</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-center"></div>
+          <div class="bar-fill" id="applied-steer-fill" style="background: var(--cyan);"></div>
+        </div>
+        <div class="steer-dir-desc" id="applied-steer-dir" style="color: var(--text-dim);">CENTER (Neutral)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Axes -->
+  <div class="card">
+    <h2>Axes (Analog Sticks & Steering)</h2>
+    <div class="axes-grid">
+      <!-- Axis 0: Steering -->
+      <div class="axis-item">
+        <div class="axis-header">
+          <strong>Axis 0: Steering (s)</strong>
+          <span id="axis-0-val" style="font-family: monospace; font-weight: 700;">0.0000</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-center"></div>
+          <div class="bar-fill" id="axis-0-fill"></div>
+        </div>
+      </div>
+
+      <!-- Axis 1 -->
+      <div class="axis-item">
+        <div class="axis-header">
+          <span>Axis 1</span>
+          <span id="axis-1-val" style="font-family: monospace;">0.0000</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-center"></div>
+          <div class="bar-fill" id="axis-1-fill"></div>
+        </div>
+      </div>
+
+      <!-- Axis 2 -->
+      <div class="axis-item">
+        <div class="axis-header">
+          <span>Axis 2</span>
+          <span id="axis-2-val" style="font-family: monospace;">0.0000</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-center"></div>
+          <div class="bar-fill" id="axis-2-fill"></div>
+        </div>
+      </div>
+
+      <!-- Axis 3 -->
+      <div class="axis-item">
+        <div class="axis-header">
+          <span>Axis 3</span>
+          <span id="axis-3-val" style="font-family: monospace;">0.0000</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-center"></div>
+          <div class="bar-fill" id="axis-3-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="card">
+    <h2>Buttons (17 Standard Buttons - Including New Driving Buttons: X, Y, Back, L3, R3)</h2>
+    <div class="buttons-grid" id="buttons-container">
+      <!-- Generated via JS -->
+    </div>
+  </div>
+
+  <!-- Event Log -->
+  <div class="card">
+    <h2>Gamepad Events Log (gamepadconnected / gamepaddisconnected)</h2>
+    <div id="log-list">
+      <div class="log-item">Page loaded. Waiting for gamepad events...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BUTTON_NAMES = [
+    "0: A (a)",
+    "1: B (b)",
+    "2: X (x) ⭐",
+    "3: Y (y) ⭐",
+    "4: LB (shiftDown)",
+    "5: RB (shiftUp)",
+    "6: LT / Brake (b)",
+    "7: RT / Throttle (t)",
+    "8: Back (back) ⭐",
+    "9: Start (start)",
+    "10: L3 (l3) ⭐",
+    "11: R3 (r3) ⭐",
+    "12: D-pad Up (dpadUp)",
+    "13: D-pad Down (dpadDown)",
+    "14: D-pad Left (dpadLeft)",
+    "15: D-pad Right (dpadRight)",
+    "16: Guide"
+  ];
+
+  // Render button grid cards
+  const btnContainer = document.getElementById('buttons-container');
+  BUTTON_NAMES.forEach((name, i) => {
+    const isTrigger = i === 6 || i === 7;
+    const div = document.createElement('div');
+    div.className = `btn-cell ${isTrigger ? 'trigger' : ''}`;
+    div.id = `btn-cell-${i}`;
+    div.innerHTML = `
+      <div class="btn-name">${name}</div>
+      <div class="btn-val" id="btn-val-${i}">0.00</div>
+      <div class="btn-meter" id="btn-meter-${i}"></div>
+    `;
+    btnContainer.appendChild(div);
+  });
+
+  // Event logging
+  const logList = document.getElementById('log-list');
+  function addLog(msg, cls = '') {
+    const time = new Date().toLocaleTimeString();
+    const item = document.createElement('div');
+    item.className = `log-item ${cls}`;
+    item.textContent = `[${time}] ${msg}`;
+    logList.prepend(item);
+  }
+
+  window.addEventListener('gamepadconnected', (e) => {
+    addLog(`gamepadconnected event received! ID: ${e.gamepad.id} (index: ${e.gamepad.index})`, 'event-conn');
+  });
+
+  window.addEventListener('gamepaddisconnected', (e) => {
+    addLog(`gamepaddisconnected event received! ID: ${e.gamepad.id} (index: ${e.gamepad.index})`, 'event-disconn');
+  });
+
+  // UI Elements
+  const tagExt = document.getElementById('tag-extension');
+  const tagPad = document.getElementById('tag-pad');
+  const infoId = document.getElementById('info-id');
+  const infoIndex = document.getElementById('info-index');
+  const infoMapping = document.getElementById('info-mapping');
+  const infoConnected = document.getElementById('info-connected');
+  const infoTimestamp = document.getElementById('info-timestamp');
+  const infoFps = document.getElementById('info-fps');
+
+  let frameCount = 0;
+  let lastFpsCheck = performance.now();
+
+  function pollGamepads() {
+    frameCount++;
+    const now = performance.now();
+    if (now - lastFpsCheck >= 1000) {
+      infoFps.textContent = `${frameCount} Hz`;
+      frameCount = 0;
+      lastFpsCheck = now;
+    }
+
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = pads && pads[0];
+
+    if (!pad) {
+      tagExt.className = 'tag disconnected';
+      tagExt.textContent = 'EXTENSION NOT DETECTED';
+      tagPad.className = 'tag disconnected';
+      tagPad.textContent = 'NO GAMEPAD IN SLOT 0';
+      infoId.textContent = '-';
+      infoIndex.textContent = '-';
+      infoMapping.textContent = '-';
+      infoConnected.textContent = 'false';
+      infoTimestamp.textContent = '-';
+      requestAnimationFrame(pollGamepads);
+      return;
+    }
+
+    tagExt.className = 'tag active';
+    tagExt.textContent = 'EXTENSION ACTIVE (HOOKED)';
+
+    if (pad.connected) {
+      tagPad.className = 'tag connected';
+      tagPad.textContent = 'GAMEPAD CONNECTED (PHONE ACTIVE)';
+    } else {
+      tagPad.className = 'tag disconnected';
+      tagPad.textContent = 'GAMEPAD DISCONNECTED (WAITING FOR PHONE)';
+    }
+
+    infoId.textContent = pad.id || '-';
+    infoIndex.textContent = pad.index !== undefined ? pad.index : '-';
+    infoMapping.textContent = pad.mapping || '-';
+    infoConnected.textContent = String(pad.connected);
+    infoTimestamp.textContent = pad.timestamp ? pad.timestamp.toFixed(1) : '-';
+
+    // Update axes
+    const axes = pad.axes || [];
+    for (let i = 0; i < 4; i++) {
+      const val = axes[i] !== undefined ? axes[i] : 0.0;
+      const textEl = document.getElementById(`axis-${i}-val`);
+      const fillEl = document.getElementById(`axis-${i}-fill`);
+      if (textEl) textEl.textContent = (val >= 0 ? '+' : '') + val.toFixed(4);
+
+      if (fillEl) {
+        if (val >= 0) {
+          fillEl.style.left = '50%';
+          fillEl.style.width = `${(val * 50).toFixed(1)}%`;
+        } else {
+          const width = Math.abs(val) * 50;
+          fillEl.style.left = `${(50 - width).toFixed(1)}%`;
+          fillEl.style.width = `${width.toFixed(1)}%`;
+        }
+      }
+    }
+
+    // Keep applied steering display synced with Gamepad API Axis 0
+    if (axes.length > 0 && axes[0] !== undefined) {
+      updateSteerComparison(undefined, axes[0], undefined);
+    }
+
+    // Update buttons
+    const buttons = pad.buttons || [];
+    for (let i = 0; i < 17; i++) {
+      const bObj = buttons[i] || { pressed: false, touched: false, value: 0 };
+      const cell = document.getElementById(`btn-cell-${i}`);
+      const valEl = document.getElementById(`btn-val-${i}`);
+      const meterEl = document.getElementById(`btn-meter-${i}`);
+
+      if (cell) {
+        if (bObj.pressed) {
+          cell.classList.add('pressed');
+        } else {
+          cell.classList.remove('pressed');
+        }
+      }
+
+      if (valEl) {
+        valEl.textContent = bObj.value.toFixed(2);
+      }
+
+      if (meterEl) {
+        meterEl.style.width = `${(bObj.value * 100).toFixed(0)}%`;
+      }
+    }
+
+    requestAnimationFrame(pollGamepads);
+  }
+
+  // ===========================================================================
+  // STEERING INVERSION (SIDE-BY-SIDE COMPARISON)
+  // ===========================================================================
+  const rawSteerVal = document.getElementById('raw-steer-val');
+  const rawSteerFill = document.getElementById('raw-steer-fill');
+  const rawSteerDir = document.getElementById('raw-steer-dir');
+  const appliedSteerVal = document.getElementById('applied-steer-val');
+  const appliedSteerFill = document.getElementById('applied-steer-fill');
+  const appliedSteerDir = document.getElementById('applied-steer-dir');
+  const steerSignDisplay = document.getElementById('steer-sign-display');
+
+  let currentRawS = 0.0;
+  let currentAppliedS = 0.0;
+  let currentSteerSign = -1;
+
+  function renderBar(fillEl, val) {
+    if (!fillEl) return;
+    if (val >= 0) {
+      fillEl.style.left = '50%';
+      fillEl.style.width = `${(val * 50).toFixed(1)}%`;
+    } else {
+      const width = Math.abs(val) * 50;
+      fillEl.style.left = `${(50 - width).toFixed(1)}%`;
+      fillEl.style.width = `${width.toFixed(1)}%`;
+    }
+  }
+
+  function getDirLabel(val) {
+    if (Math.abs(val) < 0.005) return { text: 'CENTER (Neutral)', color: 'var(--text-dim)' };
+    if (val > 0) return { text: `RIGHT ▶ (+${(val * 100).toFixed(0)}%)`, color: '#00e676' };
+    return { text: `◀ LEFT (${(val * 100).toFixed(0)}%)`, color: '#ffd600' };
+  }
+
+  function updateSteerComparison(rawS, appliedS, sign) {
+    if (rawS !== undefined && rawS !== null) currentRawS = Number(rawS) || 0.0;
+    if (appliedS !== undefined && appliedS !== null) currentAppliedS = Number(appliedS) || 0.0;
+    if (sign !== undefined && sign !== null) currentSteerSign = Number(sign);
+
+    if (steerSignDisplay) {
+      steerSignDisplay.textContent = currentSteerSign >= 0 ? `+${currentSteerSign}` : `${currentSteerSign}`;
+    }
+
+    if (rawSteerVal) {
+      rawSteerVal.textContent = (currentRawS >= 0 ? '+' : '') + currentRawS.toFixed(4);
+    }
+    renderBar(rawSteerFill, currentRawS);
+    const rawDir = getDirLabel(currentRawS);
+    if (rawSteerDir) {
+      rawSteerDir.textContent = rawDir.text;
+      rawSteerDir.style.color = rawDir.color;
+    }
+
+    if (appliedSteerVal) {
+      appliedSteerVal.textContent = (currentAppliedS >= 0 ? '+' : '') + currentAppliedS.toFixed(4);
+    }
+    renderBar(appliedSteerFill, currentAppliedS);
+    const appDir = getDirLabel(currentAppliedS);
+    if (appliedSteerDir) {
+      appliedSteerDir.textContent = appDir.text;
+      appliedSteerDir.style.color = appDir.color;
+    }
+  }
+
+  // Direct WebSocket connection to ws://127.0.0.1:8765/pad for real-time telemetry
+  function connectPadWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${location.host}/pad`;
+    try {
+      const padWs = new WebSocket(wsUrl);
+      padWs.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const raw = data.raw_s !== undefined ? data.raw_s : (data.axes ? data.axes[0] : 0.0);
+          const applied = data.axes && data.axes[0] !== undefined ? data.axes[0] : 0.0;
+          updateSteerComparison(raw, applied, data.steer_sign);
+        } catch (err) {}
+      };
+      padWs.onclose = () => { setTimeout(connectPadWs, 1500); };
+      padWs.onerror = () => { padWs.close(); };
+    } catch (e) {
+      setTimeout(connectPadWs, 1500);
+    }
+  }
+  connectPadWs();
+
+  // Also listen for extension bridge postMessage events
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "LIBRECORSA_PAD_STATE" && event.data.data) {
+      const data = event.data.data;
+      const raw = data.raw_s !== undefined ? data.raw_s : (data.axes ? data.axes[0] : 0.0);
+      const applied = data.axes && data.axes[0] !== undefined ? data.axes[0] : 0.0;
+      updateSteerComparison(raw, applied, data.steer_sign);
+    }
+  });
+
+  requestAnimationFrame(pollGamepads);
+</script>
+</body>
+</html>

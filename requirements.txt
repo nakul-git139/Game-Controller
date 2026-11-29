@@ -1,0 +1,6 @@
+aiohttp>=3.9.0
+cryptography>=41.0.0
+qrcode>=7.4.2
+pynput>=1.7.6
+# vgamepad is Windows-only (requires ViGEmBus driver)
+vgamepad>=0.3.3; sys_platform == 'win32'
