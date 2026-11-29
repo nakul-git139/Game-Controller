@@ -603,6 +603,10 @@ async def main_async():
                     except json.JSONDecodeError:
                         continue
 
+                    if isinstance(data, dict) and "ping" in data:
+                        await ws.send_json({"ping": data["ping"]})
+                        continue
+
                     if data.get("type") == "ping":
                         await ws.send_json({"type": "pong"})
                         continue

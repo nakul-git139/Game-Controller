@@ -129,6 +129,20 @@
     .dot.connecting { background: var(--accent-yellow); box-shadow: 0 0 10px var(--accent-yellow); }
     .dot.disconnected { background: var(--accent-red); box-shadow: 0 0 10px var(--accent-red); }
 
+    .latency-readout {
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 2px 8px;
+      margin-left: 6px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
     .header-actions {
       display: flex;
       align-items: center;
@@ -782,6 +796,7 @@
       <div class="status-badge">
         <span class="dot" id="status-dot"></span>
         <span id="status-text">CONNECTING...</span>
+        <span class="latency-readout" id="latency-readout">RTT -- | avg -- | p95 --</span>
       </div>
       <div class="header-actions">
         <button class="pill-btn" id="btn-recenter">🎯 Recenter</button>
@@ -1046,10 +1061,47 @@
     const touchSteerContainer = document.getElementById('touch-steering-container');
     const sliderTrack = document.getElementById('slider-track');
     const sliderThumb = document.getElementById('slider-thumb');
+    const latencyReadout = document.getElementById('latency-readout');
 
     // =========================================================================
-    // WEBSOCKET TELEMETRY CLIENT (~60 Hz + 250ms Heartbeat)
+    // WEBSOCKET TELEMETRY CLIENT (~60 Hz + 250ms Heartbeat + 500ms Latency Ping)
     // =========================================================================
+    let latencyTimer = null;
+    const latencySamples = [];
+    const LATENCY_WINDOW_MS = 30000;
+
+    function updateLatencyReadout(rtt) {
+      const now = performance.now();
+      latencySamples.push({ ts: now, rtt });
+      while (latencySamples.length > 0 && (now - latencySamples[0].ts) > LATENCY_WINDOW_MS) {
+        latencySamples.shift();
+      }
+
+      const values = latencySamples.map((s) => s.rtt);
+      const sum = values.reduce((acc, v) => acc + v, 0);
+      const avg = sum / values.length;
+      const sorted = values.slice().sort((a, b) => a - b);
+      const p95Idx = Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1);
+      const p95 = sorted[p95Idx];
+
+      latencyReadout.textContent = `RTT ${rtt.toFixed(1)}ms | avg ${avg.toFixed(1)} | p95 ${p95.toFixed(1)}`;
+    }
+
+    function startLatencyPing() {
+      stopLatencyPing();
+      latencySamples.length = 0;
+      latencyTimer = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ ping: performance.now() }));
+        }
+      }, 500);
+    }
+
+    function stopLatencyPing() {
+      if (latencyTimer) clearInterval(latencyTimer);
+      latencyTimer = null;
+    }
+
     function connectWebSocket() {
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${location.host}/ws`;
@@ -1069,12 +1121,27 @@
         statusDot.className = 'dot connected';
         statusText.textContent = 'CONNECTED';
         startHeartbeat();
+        startLatencyPing();
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data && typeof data.ping === 'number') {
+            const rtt = Math.max(0, performance.now() - data.ping);
+            updateLatencyReadout(rtt);
+          }
+        } catch (e) {
+          // Ignore non-JSON or unrelated messages
+        }
       };
 
       ws.onclose = () => {
         statusDot.className = 'dot disconnected';
         statusText.textContent = 'DISCONNECTED';
         stopHeartbeat();
+        stopLatencyPing();
+        latencyReadout.textContent = 'RTT -- | avg -- | p95 --';
         scheduleReconnect();
       };
 
